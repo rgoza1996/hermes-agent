@@ -78,3 +78,22 @@ def test_inline_thinking_block_is_relayed_without_the_reply():
         content="<REASONING_SCRATCHPAD>plan step one</REASONING_SCRATCHPAD>\nThe answer is 42.",
     )
     assert calls == [("reasoning.available", "_thinking", "plan step one", None)]
+
+
+def test_attributed_inline_reasoning_block_is_relayed_without_reply():
+    """#165838: attribute-bearing reasoning tags are extracted and relayed on both extractor and fallback paths."""
+    agent = _Agent()
+    calls = _run(
+        agent,
+        content='<reasoning lang="en">plan step one</reasoning>\nThe answer is 42.',
+    )
+    assert calls == [("reasoning.available", "_thinking", "plan step one", None)]
+
+    agent_fallback = _Agent()
+    del agent_fallback._extract_reasoning
+    calls_fallback = _run(
+        agent_fallback,
+        content='<reasoning lang="en">plan step two</reasoning>\nThe answer is 43.',
+    )
+    assert calls_fallback == [("reasoning.available", "_thinking", "plan step two", None)]
+

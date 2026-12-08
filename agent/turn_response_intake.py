@@ -23,10 +23,12 @@ logger = logging.getLogger("agent.conversation_loop")
 
 # One alternation over the shared tag list so this path tracks every tag the scrubber hides
 # (the old 3-of-9 list leaked <thinking>/<思考>/... previews), case-insensitive like the scrubber.
-_THINK_TAG_ALT = "|".join(re.escape(name) for name in THINK_TAG_NAMES)
-_REASONING_TAG_RE = re.compile(rf'</?(?:{_THINK_TAG_ALT})>', re.IGNORECASE)
+_THINK_TAG_ALT = "|".join(re.escape(name) for name in sorted(THINK_TAG_NAMES, key=len, reverse=True))
+_REASONING_TAG_RE = re.compile(
+    rf'(?:<(?:{_THINK_TAG_ALT})(?:\s[^>]*)?>|</(?:{_THINK_TAG_ALT})>)', re.IGNORECASE,
+)
 _INLINE_REASONING_RE = re.compile(
-    rf'<(?:{_THINK_TAG_ALT})>(.*?)</(?:{_THINK_TAG_ALT})>',
+    rf'<(?P<tag>{_THINK_TAG_ALT})(?:\s[^>]*)?>(?P<body>.*?)</(?P=tag)>',
     re.DOTALL | re.IGNORECASE,
 )
 
@@ -132,7 +134,9 @@ def _reasoning_preview(agent: Any, content: str, assistant_message: Any = None) 
     if not content:
         return ""
     return "\n\n".join(
-        block.strip() for block in _INLINE_REASONING_RE.findall(content) if block and block.strip()
+        body.strip()
+        for m in _INLINE_REASONING_RE.finditer(content)
+        if (body := m.group("body")) and body.strip()
     )
 
 

@@ -37,17 +37,7 @@ class StreamThinkFilterMixin:
 
     def _earliest_open_tag(self, buf: str, lower_buf: str) -> tuple[int, int]:
         """(index, length) of the earliest block-boundary opening tag, or (-1, 0)."""
-        best_idx, best_len = -1, 0
-        for tag in self._OPEN_THINK_TAGS:
-            tag_lower = tag.lower()
-            search_start = 0
-            while (idx := lower_buf.find(tag_lower, search_start)) != -1:
-                if self._at_block_boundary(buf, idx):
-                    if best_idx == -1 or idx < best_idx:
-                        best_idx, best_len = idx, len(tag)
-                    break  # first boundary hit for this tag is enough
-                search_start = idx + 1
-        return best_idx, best_len
+        return _Scrubber.find_open_tag_at(buf, self._at_block_boundary)
 
     def _filter_and_accumulate(self, text: str) -> None:
         """Append a delta to the buffer, discarding think blocks.
@@ -78,8 +68,8 @@ class StreamThinkFilterMixin:
                     self._in_think_block = True
                     buf = buf[best_idx + best_len:]
                 else:
-                    # Hold back a partial open tag at the tail.
-                    held_back = _Scrubber._max_partial_suffix(buf, self._OPEN_THINK_TAGS)
+                    # Hold back a partial open tag (bare or attribute-bearing) at the tail.
+                    held_back = _Scrubber.max_partial_open_suffix(buf)
                     if held_back:
                         self._append_accumulated(buf[:-held_back])
                         self._think_buffer = buf[-held_back:]

@@ -218,3 +218,42 @@ class TestNamespacedReasoningTags:
 
         out = strip_think_blocks(None, "a <mm:think>hidden</mm:think> b. Report.</mm:think>Fixed.\n<mm:think>open")
         assert out == "a  b. Report.Fixed."
+
+
+class TestAttributeBearingReasoningTags:
+    """#165838: opening reasoning tags with attributes (e.g. <reasoning lang="en">)
+    must be scrubbed cleanly without leaking or over-stripping non-reasoning hyphenated tags."""
+
+    def test_attributed_reasoning_whole_and_split_across_deltas(self) -> None:
+        whole = '<reasoning lang="en">Rayleigh scattering is stronger at blue wavelengths.</reasoning>\nThe sky looks blue.'
+        s1 = StreamingThinkScrubber()
+        assert _drive(s1, [whole]) == "\nThe sky looks blue."
+
+        s2 = StreamingThinkScrubber()
+        deltas = ["<reason", "ing ", 'lang="en">', "Rayleigh scattering.", "</reasoning>\nThe sky looks blue."]
+        out = _drive(s2, deltas)
+        assert out == "\nThe sky looks blue."
+
+    def test_attributed_closed_pair_captures_last_hidden(self) -> None:
+        s = StreamingThinkScrubber()
+        out = s.feed('<reasoning lang="en">secret thoughts</reasoning>Visible')
+        assert out == "Visible"
+        assert s.last_hidden == "secret thoughts"
+
+    def test_inline_attributed_closed_pair_stripped(self) -> None:
+        s = StreamingThinkScrubber()
+        assert _drive(s, ['Prefix <think mode="deep">secret</think> suffix']) == "Prefix  suffix"
+
+    def test_unterminated_attributed_tag_at_boundary_and_prose_mention(self) -> None:
+        s1 = StreamingThinkScrubber()
+        assert _drive(s1, ["<reasoning ", 'lang="en">partial reasoning']) == ""
+
+        s2 = StreamingThinkScrubber()
+        prose = 'see <reasoning lang="en" example'
+        assert _drive(s2, ["see <reasoning ", 'lang="en" example']) == prose
+
+    def test_hyphenated_non_reasoning_tag_preserved(self) -> None:
+        s = StreamingThinkScrubber()
+        text = "<reasoning-mode>keep</reasoning-mode>"
+        assert _drive(s, [text]) == text
+

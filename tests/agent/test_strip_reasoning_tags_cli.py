@@ -100,3 +100,24 @@ class TestToolCallStripping:
             assert "Use <function> in JS. The arg_key field maps to arg_value." in out
             assert out.rstrip().endswith("Done.")
             assert "<tool_call>" not in out
+
+
+class TestAttributeBearingReasoningStripping:
+    """#165838: closed attributed blocks must not fall through to the greedy unterminated tail strip."""
+
+    @pytest.mark.parametrize("stripper", _STRIPPERS)
+    def test_closed_attributed_reasoning_preserves_trailing_answer(self, stripper):
+        text = (
+            '<reasoning lang="en">Rayleigh scattering scatters shorter blue wavelengths more strongly.</reasoning>\n'
+            "The sky looks blue because shorter blue wavelengths scatter more in the atmosphere."
+        )
+        out = stripper(text).strip()
+        assert "Rayleigh" not in out
+        assert "<reasoning" not in out
+        assert out == "The sky looks blue because shorter blue wavelengths scatter more in the atmosphere."
+
+    @pytest.mark.parametrize("stripper", _STRIPPERS)
+    def test_orphan_attributed_opening_tag_stripped_and_hyphenated_preserved(self, stripper):
+        assert stripper('Before <think mode="fast">After').strip() in ("Before After", "BeforeAfter")
+        assert stripper("<reasoning-mode>keep</reasoning-mode>").strip() == "<reasoning-mode>keep</reasoning-mode>"
+

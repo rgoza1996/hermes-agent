@@ -1015,6 +1015,15 @@ class TestFilterAndAccumulate:
         c._flush_think_buffer()
         assert c._accumulated == "<thi"
 
+    def test_attributed_reasoning_tag_split_across_deltas(self):
+        """#165838: <reasoning lang="en">...</reasoning> split mid-attribute is suppressed cleanly."""
+        c = _make_consumer()
+        for chunk in ("<reasoning ", 'lang="en">hidden ', "thought</reasoning>", "visible"):
+            c._filter_and_accumulate(chunk)
+        c._flush_think_buffer()
+        assert c._accumulated == "visible"
+
+
 
 class TestFilterAndAccumulateIntegration:
     """Integration: verify think blocks don't leak through the full run() path."""

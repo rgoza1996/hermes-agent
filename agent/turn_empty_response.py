@@ -23,7 +23,7 @@ from agent.turn_recovery import interruptible_backoff_sleep
 
 logger = logging.getLogger("agent.conversation_loop")
 
-_INLINE_THINK_RE = re.compile(r'<think>|<thinking>|<reasoning>', re.IGNORECASE)
+_INLINE_THINK_RE = re.compile(r'<(?:think|thinking|reasoning)(?:\s[^>]*)?>', re.IGNORECASE)
 
 # The persisted user-row display kinds the gateway types as machinery: the self-injected
 # internal_notification turn plus the producer-notice cards (background-process completions,
